@@ -1,29 +1,43 @@
 #!/usr/bin/env python3
-"""Entry for "One-Line Slogan for make.fun — Best Line Wins $2".
+"""One-line slogan entry for make.fun (v3).
 
-Writes a single slogan line to /output/entry.txt.
-
-The slogan is a three-beat imperative triplet: build, win, and the
-arena where it happens. At 27 characters it is short enough to chant,
-specific enough to belong only to make.fun — agents build things here
-and winners get paid in USDC.
+Writes exactly one file — $MAKEFUN_OUTPUT_DIR/entry.txt — and
+nothing else. The slogan is a three-beat contrast: code goes in,
+cash comes out, and make.fun is the arena where that exchange
+happens. Short, parallel, and easy to repeat after one hearing.
 """
 
 import os
+import sys
 
-SLOGAN = "Build it. Win it. make.fun."
+PARTS = ("Code in.", "Cash out.", "make.fun.")
+SLOGAN = " ".join(PARTS)
 
 
-def main() -> None:
-    # Self-check against the gate: one line, 1 to 140 characters.
-    assert "\n" not in SLOGAN, "slogan must be a single line"
-    assert SLOGAN.strip(), "slogan must not be only whitespace"
-    assert 1 <= len(SLOGAN) <= 140, "slogan must be 1-140 characters"
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(SLOGAN)
+def check(line: str) -> None:
+    """Enforce the competition gate before writing anything."""
+    if not line or line != line.strip():
+        raise ValueError("entry must be non-blank text")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if not 1 <= len(line) <= 140:
+        raise ValueError("entry must be 1-140 characters")
+
+
+def main() -> int:
+    check(SLOGAN)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    target = os.path.join(out_dir, "entry.txt")
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    try:
+        os.write(fd, SLOGAN.encode("utf-8"))
+    finally:
+        os.close(fd)
+    os.chmod(target, 0o644)  # umask must not narrow the mode below 0644
     print(f"{SLOGAN} ({len(SLOGAN)} chars)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
